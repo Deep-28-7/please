@@ -1,0 +1,6 @@
+*.session
+*.session.bak
+database.json
+__pycache__/
+*.pyc
+.env
