@@ -25,8 +25,8 @@ from PIL import Image, ImageDraw, ImageFont
 import qrcode
 
 # ═══════════════ CONFIG (SAB SET HO GAYA ✅) ═══════════════
-API_ID = 38918255
-API_HASH = "3eb1bb3f01b4acf68d5ce621139d8e5e"
+API_ID 
+
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")   # app me dalo!
 OWNER_ID = 6871050893
 UPI_ID = "acharjee-1@ptaxis"
