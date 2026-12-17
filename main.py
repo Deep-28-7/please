@@ -1,14 +1,8 @@
 """
 ═══════════════════════════════════════════════
-  SRC EXTRACTOR v3 — FINAL
-  Features: MongoDB, UPI Payment, Resume,
-  Watermark, Thumbnail, Hyperlink, Rename,
-  Premium System, PRO TURBO Pipeline
+  SRC EXTRACTOR v3 — FINAL (VALUES SET)
+  Deploy: App me sirf BOT_TOKEN dalo!
 ═══════════════════════════════════════════════
-ENV VARS NEEDED:
-  API_ID, API_HASH, BOT_TOKEN, OWNER_ID
-  MONGO_URL (optional but recommended)
-  UPI_ID, UPI_NAME (for payments)
 """
 
 import os
@@ -30,14 +24,14 @@ from pymongo import MongoClient
 from PIL import Image, ImageDraw, ImageFont
 import qrcode
 
-# ═══════════════ CONFIG ═══════════════
-API_ID = int(os.environ.get("API_ID", 0))
-API_HASH = os.environ.get("API_HASH", "")
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-OWNER_ID = int(os.environ.get("OWNER_ID", 0))
-MONGO_URL = os.environ.get("MONGO_URL", "")
-UPI_ID = os.environ.get("UPI_ID", "")
-UPI_NAME = os.environ.get("UPI_NAME", "SRC Extractor")
+# ═══════════════ CONFIG (SAB SET HO GAYA ✅) ═══════════════
+API_ID = 38918255
+API_HASH = "3eb1bb3f01b4acf68d5ce621139d8e5e"
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "")   # app me dalo!
+OWNER_ID = 6871050893
+UPI_ID = "acharjee-1@ptaxis"
+UPI_NAME = "SRC EXTRACTOR"
+MONGO_URL = "mongodb+srv://deepacharjee00998_db_user:n5D7HTpO81LoSqJp@cluster0.snsugra.mongodb.net/?appName=Cluster0"
 DB_FILE = "database.json"
 
 print("⚡ SRC EXTRACTOR v3 starting...")
@@ -63,7 +57,7 @@ def db_all():
     if os.path.exists(DB_FILE):
         with open(DB_FILE) as f:
             data = json.load(f)
-        return [dict(v, **{"uid": k}) for k, v in data.items()]
+        return data.values()
     return []
 
 def db_get(uid):
@@ -95,12 +89,9 @@ def db_set(uid, data):
             json.dump(local, f)
 
 def db_update(uid, data):
-    uid = str(uid)
     cur = db_get(uid)
     cur.update(data)
     db_set(uid, cur)
-
-DB = db_get  # alias
 
 def default_user():
     return {
@@ -159,10 +150,10 @@ def get_user_client():
     return None
 
 # ═══════════════ STATES ═══════════════
-USER_STATE = {}        # {uid: {"step": ..., ...}}
-ACTIVE_TASKS = {}      # {uid: {"stop": bool, ...}}
-PENDING_PAYMENTS = {}   # {uid: {"plan":..., "days":..., "price":...}}
-MSG_SETTINGS = {}       # per-user transfer settings
+USER_STATE = {}
+ACTIVE_TASKS = {}
+PENDING_PAYMENTS = {}
+MSG_SETTINGS = {}
 
 # ═══════════════ UTILITIES ═══════════════
 def fmt_size(n):
@@ -225,7 +216,7 @@ def get_watermarked(image_bytes, text_str):
 bot = Client("src_bot", api_id=API_ID, api_hash=API_HASH,
             bot_token=BOT_TOKEN)
 
-# ═══════════════ UI (Buttons) ═══════════════
+# ═══════════════ UI ═══════════════
 def main_menu():
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("🚀 Start Forwarding Now", callback_data="menu_forward")],
@@ -272,8 +263,7 @@ PLANS = {
 async def start_cmd(_, m: Message):
     uid = m.from_user.id
     ud = db_get(uid)
-    if users_col is not None or True:
-        db_update(uid, {"last_seen": time.time()})
+    db_update(uid, {"last_seen": time.time()})
     prem = "💎 VIP ACTIVE" if is_premium(uid) else "🆓 Free Plan"
     dest = ud.get("dest_name") or "❌ Not Set"
     sess = "✅ Connected" if has_user_session() else "❌ Not Connected"
@@ -297,7 +287,7 @@ async def start_cmd(_, m: Message):
         "▫️ 💳 Instant UPI payment",
         reply_markup=InlineKeyboardMarkup(main_menu().inline_keyboard + extra))
 
-# ═══════════════ LOGIN / LOGOUT ═══════════════
+# ═══════════════ LOGIN / LOGOUT / RESET ═══════════════
 @bot.on_message(filters.command("login"))
 async def login_cmd(_, m: Message):
     if has_user_session():
@@ -480,7 +470,6 @@ async def photo_proof_handler(_, m: Message):
     state = USER_STATE.get(uid)
     if state and state.get("step") in ("login_code", "login_2fa"):
         return
-    # thumbnail state
     if state and state.get("step") == "set_thumb":
         d = db_get(uid)
         d.setdefault("settings", {})["thumbnail"] = m.photo.file_id
@@ -488,11 +477,9 @@ async def photo_proof_handler(_, m: Message):
         USER_STATE.pop(uid, None)
         await m.reply("✅ **🖼️ Thumbnail saved!**")
         return
-    # destination via forward
     if state and state.get("step") == "set_dest" and m.forward_from_chat:
         await handle_destination(m)
         return
-    # payment proof
     if uid in PENDING_PAYMENTS:
         p = PENDING_PAYMENTS[uid]
         tag_txt = PLANS.get(p["plan"], (0, 0, ""))[2]
@@ -566,7 +553,7 @@ async def handle_uinfo(c: CallbackQuery):
         f"ID: {uid}\n"
         f"Plan: {'VIP' if is_premium(uid) else 'Free'}\n"
         f"Total Paid: ₹{ud.get('total_paid', 0)}",
-        show_alert=True)
+        alert=True)
 
 # ═══════════════ /BUY /MYPLAN ═══════════════
 @bot.on_message(filters.command(["buy", "buypremium"]))
@@ -621,9 +608,8 @@ async def stats_cmd(_, m: Message):
     total = premium = count = 0
     for doc in db_all():
         count += 1
-        d = {k: v for k, v in doc.items()}
-        total += d.get("total_paid", 0)
-        if d.get("premium_until", 0) > time.time():
+        total += doc.get("total_paid", 0)
+        if doc.get("premium_until", 0) > time.time():
             premium += 1
     await m.reply(
         f"**📊 BOT STATS**\n"
@@ -844,11 +830,6 @@ async def run_transfer(uid, chat_id, start, end, mode, resumed=False):
 
             copied = None
             try:
-                # -------- copy + customize --------
-                caption_extra = MSG_SETTINGS.get(uid, {})
-                cap = None
-                # fetch original caption before copy is not easy;
-                # copy then edit
                 copied = await client.copy_message(dest, chat_id, mid)
                 done += 1
 
@@ -872,7 +853,6 @@ async def run_transfer(uid, chat_id, start, end, mode, resumed=False):
                     except Exception:
                         pass
 
-                # watermark on photos
                 if s.get("watermark_text") and copied.photo:
                     try:
                         raw = await client.download_media(
@@ -897,7 +877,6 @@ async def run_transfer(uid, chat_id, start, end, mode, resumed=False):
                 failed += 1
                 continue
 
-            # -------- progress (throttled) --------
             now = time.time()
             if now - last_edit >= 5:
                 last_edit = now
@@ -923,7 +902,6 @@ async def run_transfer(uid, chat_id, start, end, mode, resumed=False):
                     f"🟢 **STATUS:** `TRANSFERRING...`"
                     + (f"\n{limit_note}" if limit_note else "")), kb)
 
-        # -------- finish --------
         elapsed = time.time() - t0
         if task["stop"]:
             await edit_progress(prog, (
@@ -965,7 +943,7 @@ async def cb_handler(_, c: CallbackQuery):
 
     if data == "menu_main":
         await c.message.edit_text("**⚡ SRC EXTRACTOR**\nMain Menu:",
-                                 reply_markup=main_menu())
+                                  reply_markup=main_menu())
 
     elif data == "menu_forward":
         await c.message.edit_text("**🚀 Select Transfer Mode:**",
@@ -985,215 +963,4 @@ async def cb_handler(_, c: CallbackQuery):
     elif data == "menu_setting":
         s = db_get(uid).get("settings", {})
         await c.message.edit_text(
-            "**⚙️ PERMANENT SETTINGS**\n"
-            "━━━━━━━━━━━━━━━━━━\n"
-            f"📝 Caption: `{(s.get('custom_caption') or '—')[:30]}`\n"
-            f"📢 Promo: `{(s.get('promo') or '—')[:30]}`\n"
-            f"🔗 Hyperlink: `{s.get('hyperlink_rule') or '—'}`\n"
-            f"💧 Watermark: `{s.get('watermark_text') or '—'}`\n"
-            f"🖼 Thumbnail: `{'✅ Set' if s.get('thumbnail') else '—'}`\n"
-            f"✏️ Rename: `{s.get('rename_rule') or '—'}`\n"
-            "━━━━━━━━━━━━━━━━━━",
-            reply_markup=settings_menu())
-
-    elif data == "s_caption":
-        await c.message.reply("📝 `/caption Your custom text`")
-    elif data == "s_promo":
-        await c.message.reply("📢 `/promo @yourchannel`")
-    elif data == "s_link":
-        await c.message.reply(
-            "🔗 `/hyperlink old|new`\n🔗 `/hyperlink all|new`")
-    elif data == "s_thumb":
-        await c.message.reply("🖼️ Photo bhejo! Ya `/thumbnail off`")
-    elif data == "s_wm":
-        await c.message.reply("💧 `/watermark MyText` / `/watermark off`")
-    elif data == "s_rename":
-        await c.message.reply("✏️ `/rename file [MyTag]` / `/rename clear`")
-
-    elif data == "s_clear":
-        d = db_get(uid)
-        d["settings"] = default_user()["settings"]
-        db_set(uid, d)
-        await c.answer("🧹 Cleared!", show_alert=True)
-        await c.message.edit_text("🧹 **Settings cleared!**",
-                                  reply_markup=main_menu())
-
-    elif data in ("menu_resume", "do_resume"):
-        await do_resume(uid, c.message)
-
-    elif data == "menu_status":
-        ud = db_get(uid)
-        cp_info = (f"✅ msg {ud['checkpoint']['next']}"
-                   if ud.get("checkpoint") else "—")
-        await c.message.edit_text(
-            "**🧑‍💻 MY STATUS**\n━━━━━━━━━━━━━━\n"
-            f"👤 ID: `{uid}`\n"
-            f"💎 Plan: `{'VIP ✅' if is_premium(uid) else 'Free 🆓'}`\n"
-            f"📱 Session: `{'✅' if has_user_session() else '❌'}`\n"
-            f"📤 Dest: `{ud.get('dest_name') or '—'}`\n"
-            f"💾 Checkpoint: `{cp_info}`",
-            reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("🔙 Back",
-                                      callback_data="menu_main")]]))
-
-    elif data == "menu_buy":
-        await buy_cmd(None, c.message)
-    elif data == "menu_help":
-        await help_cmd(None, c.message)
-
-    elif data == "insta_stop":
-        task = ACTIVE_TASKS.get(uid)
-        if task and not task["stop"]:
-            task["stop"] = True
-            await c.answer("🛑 Stopping — checkpoint save ho raha hai!")
-            return
-        db_update(uid, {"checkpoint": None})
-        await c.answer("Koi active task nahi — cleared!", show_alert=True)
-
-    elif data == "edit_last":
-        cp = db_get(uid).get("checkpoint")
-        if cp:
-            USER_STATE[uid] = {"step": "edit_last_id", "cp": cp}
-            await c.message.reply(
-                f"✏️ **Naya Last Message ID** bhejo.\n"
-                f"Current: `{cp['end']}` (Next: `{cp['next']}`)")
-        else:
-            USER_STATE[uid] = {"step": "first_link", "mode": "public"}
-            await c.message.reply("✏️ **First Post Link** bhejo:")
-
-    # ═══ PAYMENT CALLBACKS ═══
-    elif data.startswith("plan_"):
-        await show_payment(c, data.split("_")[1])
-    elif data.startswith("paid_"):
-        await handle_paid(c)
-    elif data.startswith("payok_"):
-        await handle_pay_approve(c)
-    elif data.startswith("payno_"):
-        await handle_pay_reject(c)
-    elif data.startswith("uinfo_"):
-        await handle_uinfo(c)
-
-    await c.answer()
-
-# ═══════════════ TEXT STATE MACHINE ═══════════════
-IGNORE_CMDS = [
-    "start", "login", "logout", "reset", "setchannel", "forward",
-    "publicforward", "grouptransfer", "bottransfer", "stop", "resume",
-    "myplan", "buy", "buypremium", "id", "dyno_status", "help",
-    "addpremium", "stats", "caption", "promo", "hyperlink", "rename",
-    "watermark", "thumbnail", "clearsettings", "transferpremium"]
-
-@bot.on_message(filters.text & ~filters.command(IGNORE_CMDS))
-async def text_handler(_, m: Message):
-    uid = m.from_user.id
-    state = USER_STATE.get(uid)
-    if not state:
-        return
-    text = (m.text or "").strip()
-    step = state.get("step")
-
-    # ---- LOGIN FLOW ----
-    if step == "login_phone":
-        try:
-            uc = Client("user", api_id=API_ID, api_hash=API_HASH)
-            sent = await uc.send_code(text)
-            USER_STATE[uid] = {"step": "login_code", "phone": text,
-                              "hash": sent.phone_code_hash, "client": uc}
-            await m.reply("🔢 **OTP bhejo** (`1 2 3 4 5` bhi chalega)")
-        except Exception as e:
-            await m.reply(f"❌ `{e}`\nPhone number dobara bhejo.")
-        return
-
-    if step == "login_code":
-        code = text.replace(" ", "")
-        try:
-            await state["client"].sign_in(state["phone"],
-                                          state["hash"], code)
-            await state["client"].stop()
-            backup_session_file()
-            USER_STATE.pop(uid, None)
-            await m.reply(
-                "✅ **LOGIN SUCCESSFUL!** 🎉\n"
-                "Session MongoDB me backup ho gayi.",
-                reply_markup=main_menu())
-        except Exception as e:
-            if "PASSWORD" in str(e).upper():
-                state["step"] = "login_2fa"
-                await m.reply("🔐 **2FA Password** bhejo:")
-            else:
-                await m.reply(f"❌ `{e}` — OTP dobara bhejo.")
-        return
-
-    if step == "login_2fa":
-        try:
-            await state["client"].check_password(text)
-            await state["client"].stop()
-            backup_session_file()
-            USER_STATE.pop(uid, None)
-            await m.reply("✅ **LOGIN SUCCESSFUL (2FA)!** 🎉",
-                          reply_markup=main_menu())
-        except Exception as e:
-            await m.reply(f"❌ `{e}`")
-        return
-
-    # ---- DESTINATION ----
-    if step == "set_dest":
-        await handle_destination(m)
-        return
-
-    # ---- FIRST LINK ----
-    if step == "first_link":
-        chat_id, mid = parse_link(text)
-        if chat_id is None:
-            await m.reply("❌ Invalid! Format: `https://t.me/channel/123`")
-            return
-        state.update({"chat": chat_id, "start": mid,
-                      "step": "last_link"})
-        await m.reply(
-            f"✅ **First Link Saved** (`{mid}`)\n\n"
-            f"2️⃣ **Last Post Link ya Msg ID** bhejo:")
-        return
-
-    # ---- LAST LINK → SAVE ALL & START ----
-    if step == "last_link":
-        chat_id, mid = parse_link(text)
-        if chat_id is None:
-            if text.isdigit():
-                mid, chat_id = int(text), state["chat"]
-            else:
-                await m.reply("❌ Link ya numeric ID bhejo!")
-                return
-        start = state["start"]
-        mid = max(mid, start)
-        mode = state.get("mode", "public")
-        USER_STATE.pop(uid, None)
-        await bot.send_message(uid,
-            "**💾 SAVE ALL & START FORWARDING...**\n"
-            "⚙️ Permanent settings loaded! ✅")
-        asyncio.create_task(
-            run_transfer(uid, chat_id, start, mid, mode))
-        return
-
-    # ---- EDIT LAST ID ----
-    if step == "edit_last_id":
-        if text.isdigit():
-            cp = state["cp"]
-            cp["end"] = max(int(text), cp.get("next", 0))
-            db_update(uid, {"checkpoint": cp})
-            await m.reply(
-                f"✅ **Last ID updated** → `{cp['end']}`\n"
-                f"Ab `/resume` dabao!")
-            USER_STATE.pop(uid, None)
-        else:
-            await m.reply("❌ Sirf numeric ID bhejo!")
-        return
-
-# ═══════════════ MAIN ═══════════════
-if __name__ == "__main__":
-    restore_session_file()
-    print("🚀 SRC EXTRACTOR v3 — RUNNING")
-    print(f"💾 Storage: {'MongoDB' if users_col else 'JSON'}")
-    print(f"💳 UPI: {'SET' if UPI_ID else 'NOT SET'}")
-    if has_user_session():
-        print("👤 User session: AVAILABLE ✅")
-    bot.run()
+            "**⚙️ PERMANENT SETTI
